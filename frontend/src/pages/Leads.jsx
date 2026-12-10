@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useMemo, useEffect } from "react";
+import { useState, useRef, useCallback, useMemo, useEffect, Fragment } from "react";
 import { COUNTRIES, countryFlag, countryFlagUrl } from "../constants/countries";
 import { ACTIVITY_TYPES } from "../constants/activityTypes";
 import { createPortal } from "react-dom";
