@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef, Fragment } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { COUNTRIES, countryFlagUrl } from "../constants/countries";
 import { createPortal } from "react-dom";
 import { useSearchParams, useNavigate } from "react-router-dom";
@@ -2262,9 +2262,9 @@ export default function Pipeline() {
                       const isSelected  = selectedEntry?.id === e.id;
                       const isBulkSelected = selectedIds.has(e.id);
                       const isRowExpanded = expandedEntryId === e.id;
-                      return (
-                        <Fragment key={e.id}>
+                      return [
                         <motion.tr
+                          key={`${e.id}-row`}
                           initial={{ opacity: 0, y: 6 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -4 }}
@@ -2506,9 +2506,9 @@ export default function Pipeline() {
                               )}
                             </div>
                           </td>
-                        </motion.tr>
-                        {isRowExpanded && (
-                          <ExpandedRow colSpan={99}>
+                        </motion.tr>,
+                        isRowExpanded && (
+                          <ExpandedRow key={`${e.id}-exp`} colSpan={99}>
                             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 24 }}>
                               <div>
                                 <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>Company</div>
@@ -2540,9 +2540,8 @@ export default function Pipeline() {
                               <Eye size={13} /> View Full Details
                             </button>
                           </ExpandedRow>
-                        )}
-                        </Fragment>
-                      );
+                        ),
+                      ];
                     })}
                   </AnimatePresence>
                 </tbody>
