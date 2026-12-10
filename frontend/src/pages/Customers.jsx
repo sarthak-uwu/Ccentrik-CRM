@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, Fragment } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { motion, AnimatePresence } from "framer-motion";
@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { customersService } from "../services/customersService";
 import toast from "react-hot-toast";
 import { Plus, Search, Pencil, Trash2, X, Building2, Download, Upload, User, Mail, Phone, Link2, ChevronDown, ChevronUp, UserPlus } from "lucide-react";
+import { ExpandChevron, ExpandedRow } from "../components/ExpandableRow";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const parseJSON = (str) => { try { return str ? JSON.parse(str) : {}; } catch { return {}; } };
@@ -455,13 +456,11 @@ export default function Customers() {
                     const contacts = extra.contacts || [];
                     const isExpanded = expandedId === c.id;
                     return (
-                      <>
-                        <tr key={c.id} style={{ cursor: contacts.length > 0 ? "pointer" : "default" }} onClick={() => contacts.length > 0 && setExpandedId(isExpanded ? null : c.id)}>
+                      <Fragment key={c.id}>
+                        <tr>
                           <td style={{ paddingRight: 0 }}>
                             {contacts.length > 0 && (
-                              <div style={{ width: 20, height: 20, borderRadius: 6, background: "var(--surface-2)", border: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                {isExpanded ? <ChevronUp size={11} style={{ color: "var(--text-muted)" }} /> : <ChevronDown size={11} style={{ color: "var(--text-muted)" }} />}
-                              </div>
+                              <ExpandChevron expanded={isExpanded} onClick={() => setExpandedId(isExpanded ? null : c.id)} />
                             )}
                           </td>
                           <td>
@@ -484,13 +483,11 @@ export default function Customers() {
                           </td>
                         </tr>
                         {isExpanded && contacts.length > 0 && (
-                          <tr key={`${c.id}-exp`}>
-                            <td colSpan={7} style={{ padding: 0, background: "var(--surface-2)", borderTop: "1px solid var(--border)" }}>
-                              <ExpandedContacts contacts={contacts} />
-                            </td>
-                          </tr>
+                          <ExpandedRow colSpan={7}>
+                            <ExpandedContacts contacts={contacts} />
+                          </ExpandedRow>
                         )}
-                      </>
+                      </Fragment>
                     );
                   })}
                 </tbody>

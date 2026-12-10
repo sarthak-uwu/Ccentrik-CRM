@@ -180,40 +180,4 @@ router.post("/integrations/:platform/regenerate", authenticate, authorize("owner
   res.json({ success: true, api_key: rawKey });
 });
 
-router.get("/integrations/:platform/logs", authenticate, authorize("owner", "sales_head"), async (req, res) => {
-  const { platform } = req.params;
-  const { page = 1, limit = 25, status } = req.query;
-  const pageNum = Math.max(1, Number(page));
-  const limitNum = Math.min(100, Number(limit));
-
-  let q = supabase.from("platform_enquiry_request_logs").select("*", { count: "exact" }).eq("platform", platform);
-  if (status) q = q.eq("status", status);
-  q = q.order("created_at", { ascending: false }).range((pageNum - 1) * limitNum, pageNum * limitNum - 1);
-
-  const { data, error, count } = await q;
-  if (error) return res.status(400).json({ success: false, message: error.message, errors: [] });
-  res.json({ data, count });
-});
-
-router.post("/integrations/:platform/test", authenticate, authorize("owner", "sales_head"), async (req, res) => {
-  const { data: integration, error } = await supabase
-    .from("platform_enquiry_integrations")
-    .select("enabled, api_key_hash, last_success_at, last_failure_at")
-    .eq("platform", req.params.platform)
-    .single();
-  if (error || !integration) return res.status(404).json({ success: false, message: "Integration not found", errors: [] });
-
-  const hasKey = integration.api_key_hash !== "unset";
-  res.json({
-    success: integration.enabled && hasKey,
-    message: !hasKey
-      ? "No API key generated yet"
-      : !integration.enabled
-        ? "Integration is disabled"
-        : "Integration is configured and enabled",
-    last_success_at: integration.last_success_at,
-    last_failure_at: integration.last_failure_at,
-  });
-});
-
 module.exports = router;

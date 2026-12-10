@@ -44,7 +44,9 @@ import {
   Flame, Thermometer, Snowflake, Globe, ArrowRightLeft, ArrowRight, AlertTriangle, Star,
   UserCheck, CheckSquare, Square, ChevronDown, ExternalLink,
   ArrowUpDown, Brain, UserPlus, Filter, CheckCircle2,
+  Mail, Phone, Building2, MapPin, FileText, Eye,
 } from "lucide-react";
+import { ExpandChevron, ExpandedRow } from "../components/ExpandableRow";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 const parseJSON = (str) => { try { return str ? JSON.parse(str) : {}; } catch { return {}; } };
@@ -190,6 +192,24 @@ async function notifyUser(userId, title, message, entityId) {
       read:        false,
     });
   } catch { /* non-critical */ }
+}
+
+// ─── Quick-view field (used in the inline expanded-row summary) ──────────────
+function QuickField({ icon: Icon, label, value, isLink }) {
+  if (!value) return null;
+  return (
+    <div style={{ display: "flex", gap: 8, alignItems: "flex-start", padding: "5px 0" }}>
+      <Icon size={12} style={{ color: "var(--text-muted)", marginTop: 2, flexShrink: 0 }} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 10, color: "var(--text-muted)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 1 }}>{label}</div>
+        {isLink ? (
+          <a href={value.startsWith("http") ? value : `https://${value}`} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} style={{ fontSize: 12.5, color: "#3B82F6" }}>{value}</a>
+        ) : (
+          <div style={{ fontSize: 12.5, color: "var(--text)", wordBreak: "break-word" }}>{value}</div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 // ─── Toolbar Pagination (compact, inline in toolbar) ─────────────────────────
@@ -1662,6 +1682,7 @@ export default function Leads() {
   const [showForm, setShowForm]           = useState(false);
   const [editLead, setEditLead]           = useState(null);
   const [selectedLead, setSelectedLead]   = useState(null);
+  const [expandedLeadId, setExpandedLeadId] = useState(null);
   const [convertLead, setConvertLead]     = useState(null);
   const [pendingSubStatus, setPendingSubStatus] = useState(null); // { leadId, newStatus, prevStatus }
   const [pendingDupCreate, setPendingDupCreate] = useState(null); // { payload, duplicates, type }
@@ -2352,7 +2373,7 @@ export default function Leads() {
         </AnimatePresence>
 
         {isLoading ? (
-          <SkeletonTable cols={8} rows={9} hasCheckbox={canDelete} />
+          <SkeletonTable cols={9} rows={9} hasCheckbox={canDelete} />
         ) : leads.length === 0 ? (
           <div className="empty-state">
             <Users size={40} />
@@ -2375,6 +2396,7 @@ export default function Leads() {
                         </button>
                       </th>
                     )}
+                    <th style={{ width: 36 }} />
                     {[
                       { key: "id",       label: "LEAD ID",     filterKey: null },
                       { key: "company",  label: "COMPANY",     filterKey: null },
@@ -2423,15 +2445,15 @@ export default function Leads() {
                     const isMine     = l.assigned_to === profile?.id || l.created_by === profile?.id;
                     const isUnassigned = !l.assigned_to;
                     const rowBg      = isSelected ? "rgba(37,99,235,0.06)" : isUnassigned ? "rgba(239,68,68,0.03)" : undefined;
+                    const isRowExpanded = expandedLeadId === l.id;
                     return (
+                      <Fragment key={l.id}>
                       <motion.tr
-                        key={l.id}
-                        onClick={() => setSelectedLead(l)}
-                        style={{ cursor: "pointer", background: rowBg }}
+                        style={{ background: rowBg }}
                         whileHover={{ backgroundColor: isSelected ? "rgba(37,99,235,0.09)" : "var(--surface-2)" }}
                       >
                         {canDelete && (
-                          <td style={{ width: 36, padding: "10px 8px" }} onClick={(e) => e.stopPropagation()}>
+                          <td style={{ width: 36, padding: "10px 8px" }}>
                             <button
                               onClick={() => toggleOne(l.id)}
                               style={{ background: "none", border: "none", cursor: "pointer", color: isSelected ? "var(--accent)" : "var(--text-muted)", display: "flex", padding: 0 }}
@@ -2440,6 +2462,9 @@ export default function Leads() {
                             </button>
                           </td>
                         )}
+                        <td style={{ width: 36, padding: "10px 8px" }}>
+                          <ExpandChevron expanded={isRowExpanded} onClick={() => setExpandedLeadId(isRowExpanded ? null : l.id)} />
+                        </td>
                         {isVisible("id") && (
                           <td style={{ whiteSpace: "nowrap" }}>
                             {l.lead_code ? (
@@ -2651,6 +2676,52 @@ export default function Leads() {
                           </div>
                         </td>
                       </motion.tr>
+                      {isRowExpanded && (
+                        <ExpandedRow colSpan={99}>
+                          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 24 }}>
+                            <div>
+                              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>Company Information</div>
+                              <QuickField icon={Building2} label="Industry" value={extra.industry} />
+                              <QuickField icon={MapPin} label="Location" value={[extra.city, extra.state].filter(Boolean).join(", ") || undefined} />
+                              <QuickField icon={Globe} label="Website" value={extra.website} isLink />
+                              <QuickField icon={ExternalLink} label="Company LinkedIn" value={extra.company_linkedin} isLink />
+                            </div>
+                            <div>
+                              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>Contact Person</div>
+                              {(() => {
+                                const people = Array.isArray(extra.people_contacts) ? extra.people_contacts : [];
+                                const poc = people.find((p) => p.is_primary) || people[0] || null;
+                                const name = poc?.name || l.contact_name;
+                                const designation = poc?.designation || l.designation;
+                                const email = poc?.email || extra.email;
+                                const phone = poc?.phone || extra.phone;
+                                return (
+                                  <>
+                                    <QuickField icon={Users} label="Name" value={[name, designation].filter(Boolean).join(" · ") || undefined} />
+                                    <QuickField icon={Mail} label="Email" value={email} />
+                                    <QuickField icon={Phone} label="Phone" value={phone} />
+                                  </>
+                                );
+                              })()}
+                            </div>
+                            <div>
+                              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>Classification &amp; Notes</div>
+                              <QuickField icon={Filter} label="Source" value={SOURCE_LABELS[l.source || extra.source] || l.source} />
+                              <QuickField icon={FileText} label="Services" value={(extra.services || []).join(", ") || undefined} />
+                              <QuickField icon={FileText} label="Remarks" value={l.remarks} />
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            onClick={() => setSelectedLead(l)}
+                            style={{ marginTop: 14, height: 32, fontSize: 12.5, display: "flex", alignItems: "center", gap: 6 }}
+                          >
+                            <Eye size={13} /> View Full Details
+                          </button>
+                        </ExpandedRow>
+                      )}
+                      </Fragment>
                     );
                   })}
                 </tbody>

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, Fragment } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Search, X, ArrowUpDown, Settings, LayoutList, Globe,
@@ -9,6 +9,7 @@ import { PlatformBadge } from "../../components/SourceBadge";
 import { COUNTRIES } from "../../constants/countries";
 import SkeletonTable from "../../components/SkeletonTable";
 import { ColumnToggle } from "../../components/TableControls";
+import { ExpandChevron, ExpandedRow } from "../../components/ExpandableRow";
 import PlatformEnquiryDetailPanel from "./PlatformEnquiryDetailPanel";
 import PlatformEnquiryIntegrations from "./PlatformEnquiryIntegrations";
 import { STATUS_CONFIG, StatusBadge, FORM_TYPE_LABELS } from "./platformEnquiryConstants";
@@ -100,7 +101,7 @@ export default function PlatformEnquiry() {
   const [sort, setSort]           = useState("created_at");
   const [order, setOrder]         = useState("desc");
   const [hiddenSet, setHiddenSet] = useState(new Set());
-  const [selected, setSelected]   = useState(null);
+  const [expandedId, setExpandedId] = useState(null);
 
   const { data: stats } = useQuery({
     queryKey: ["pe-stats", platform],
@@ -253,7 +254,7 @@ export default function PlatformEnquiry() {
           {/* ── Table ── */}
           <div style={{ flex: 1, overflowY: "auto", padding: "0 24px 24px" }}>
             {isLoading ? (
-              <SkeletonTable cols={visibleColumns.length} rows={9} />
+              <SkeletonTable cols={visibleColumns.length + 1} rows={9} />
             ) : rows.length === 0 ? (
               <div className="empty-state">
                 <Globe size={40} />
@@ -266,6 +267,7 @@ export default function PlatformEnquiry() {
                   <table className="crm-table">
                     <thead>
                       <tr>
+                        <th style={{ width: 36 }} />
                         {visibleColumns.map((col) => (
                           <th key={col.key} onClick={() => toggleSort(col.key)} style={{ cursor: "pointer", userSelect: "none" }}>
                             <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>{col.label}<ArrowUpDown size={10} /></span>
@@ -274,29 +276,42 @@ export default function PlatformEnquiry() {
                       </tr>
                     </thead>
                     <tbody>
-                      {rows.map((row) => (
-                        <tr key={row.id} onClick={() => setSelected(row)} style={{ cursor: "pointer" }}>
-                          {visibleColumns.map((col) => (
-                            <td key={col.key}>
-                              {col.key === "id" && <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text-2)", fontFamily: "monospace" }}>{row.id.slice(0, 8)}</span>}
-                              {col.key === "platform" && <PlatformBadge platform={row.platform} />}
-                              {col.key === "form_type" && <span style={{ fontSize: 12, color: "var(--text-2)" }}>{FORM_TYPE_LABELS[row.source_form] || "—"}</span>}
-                              {col.key === "name" && (row.full_name || "—")}
-                              {col.key === "email" && (row.email || "—")}
-                              {col.key === "phone" && (row.phone || "—")}
-                              {col.key === "subject" && (
-                                row.source_form === "global_hiring" ? (row.hiring_solution || "—")
-                                : row.source_form === "infotech_contact" ? (row.subject || row.inquiry_type || "—")
-                                : (row.company_size || "—")
-                              )}
-                              {col.key === "country" && (row.country || "—")}
-                              {col.key === "date" && fmtDate(row.created_at)}
-                              {col.key === "status" && <StatusBadge status={row.status} />}
-                              {col.key === "assigned" && (row.assigned_profile?.full_name || <span style={{ color: "var(--text-muted)" }}>Unassigned</span>)}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
+                      {rows.map((row) => {
+                        const isExpanded = expandedId === row.id;
+                        return (
+                          <Fragment key={row.id}>
+                            <tr>
+                              <td style={{ width: 36, padding: "10px 8px" }}>
+                                <ExpandChevron expanded={isExpanded} onClick={() => setExpandedId(isExpanded ? null : row.id)} />
+                              </td>
+                              {visibleColumns.map((col) => (
+                                <td key={col.key}>
+                                  {col.key === "id" && <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text-2)", fontFamily: "monospace" }}>{row.id.slice(0, 8)}</span>}
+                                  {col.key === "platform" && <PlatformBadge platform={row.platform} />}
+                                  {col.key === "form_type" && <span style={{ fontSize: 12, color: "var(--text-2)" }}>{FORM_TYPE_LABELS[row.source_form] || "—"}</span>}
+                                  {col.key === "name" && (row.full_name || "—")}
+                                  {col.key === "email" && (row.email || "—")}
+                                  {col.key === "phone" && (row.phone || "—")}
+                                  {col.key === "subject" && (
+                                    row.source_form === "global_hiring" ? (row.hiring_solution || "—")
+                                    : row.source_form === "infotech_contact" ? (row.subject || row.inquiry_type || "—")
+                                    : (row.company_size || "—")
+                                  )}
+                                  {col.key === "country" && (row.country || "—")}
+                                  {col.key === "date" && fmtDate(row.created_at)}
+                                  {col.key === "status" && <StatusBadge status={row.status} />}
+                                  {col.key === "assigned" && (row.assigned_profile?.full_name || <span style={{ color: "var(--text-muted)" }}>Unassigned</span>)}
+                                </td>
+                              ))}
+                            </tr>
+                            {isExpanded && (
+                              <ExpandedRow colSpan={visibleColumns.length + 1}>
+                                <PlatformEnquiryDetailPanel enquiryId={row.id} />
+                              </ExpandedRow>
+                            )}
+                          </Fragment>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -305,8 +320,6 @@ export default function PlatformEnquiry() {
           </div>
         </>
       )}
-
-      {selected && <PlatformEnquiryDetailPanel enquiryId={selected.id} onClose={() => setSelected(null)} />}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, Fragment } from "react";
 import { COUNTRIES, countryFlagUrl } from "../constants/countries";
 import { createPortal } from "react-dom";
 import { useSearchParams, useNavigate } from "react-router-dom";
@@ -12,6 +12,7 @@ import { teamService } from "../services/teamService";
 import { changeHistoryService } from "../services/changeHistoryService";
 import { ActivityEngine } from "../services/activityEngine";
 import PipelineDetailPanel from "../components/PipelineDetailPanel";
+import { ExpandChevron, ExpandedRow } from "../components/ExpandableRow";
 import { ContactSubStatusModal } from "../components/ContactSubStatusModal";
 import { DuplicateCheckModal } from "../components/DuplicateCheckModal";
 import { detectDuplicates, detectExactDuplicates } from "../utils/duplicateCheck";
@@ -22,7 +23,7 @@ import {
   ArrowRightLeft, ArrowRight, ChevronDown, Mail, Phone, Globe, Users, MessageCircle,
   Link2, ExternalLink, ArrowUp, ArrowDown, Building2, CalendarDays,
   Lock, LockOpen, Upload, Download, Filter, CheckCircle2,
-  CheckSquare, Square, UserCheck,
+  CheckSquare, Square, UserCheck, MapPin, FileText, Eye,
 } from "lucide-react";
 
 // ── Branded source / contact icon components ────────────────────────────────
@@ -894,6 +895,24 @@ function ColsToggle({ visible, onChange, userId }) {
   );
 }
 
+// ─── Quick-view field (used in the inline expanded-row summary) ──────────────
+function QuickField({ icon: Icon, label, value, isLink }) {
+  if (!value) return null;
+  return (
+    <div style={{ display: "flex", gap: 8, alignItems: "flex-start", padding: "5px 0" }}>
+      <Icon size={12} style={{ color: "var(--text-muted)", marginTop: 2, flexShrink: 0 }} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 10, color: "var(--text-muted)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 1 }}>{label}</div>
+        {isLink ? (
+          <a href={value.startsWith("http") ? value : `https://${value}`} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} style={{ fontSize: 12.5, color: "#3B82F6" }}>{value}</a>
+        ) : (
+          <div style={{ fontSize: 12.5, color: "var(--text)", wordBreak: "break-word" }}>{value}</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ─── Toolbar Pagination (compact, lives inline in the filter bar) ─────────────
 function ToolbarPagination({ currentPage, totalPages, onChange }) {
   if (totalPages <= 1) return null;
@@ -1599,6 +1618,7 @@ export default function Pipeline() {
   const [editEntry,      setEditEntry]      = useState(null);
   const [convertEntry,   setConvertEntry]   = useState(null);
   const [selectedEntry,  setSelectedEntry]  = useState(null);
+  const [expandedEntryId, setExpandedEntryId] = useState(null);
   const [pendingSubStatus, setPendingSubStatus] = useState(null); // { entryId, newStage, prevStage }
   const [pendingDupCreate, setPendingDupCreate] = useState(null); // { payload, duplicates, type }
   const [search,          setSearch]          = useState("");
@@ -2183,6 +2203,7 @@ export default function Pipeline() {
                         </button>
                       </th>
                     )}
+                    <th style={{ width: 36 }} />
                     {[
                       { colKey: "id",       label: "ID",          col: "lead_code",      filterKey: null         },
                       { colKey: "company",  label: "COMPANY",     col: "company_name",   filterKey: null         },
@@ -2240,23 +2261,22 @@ export default function Pipeline() {
                       const hasContact  = pipelineHasContact(e);
                       const isSelected  = selectedEntry?.id === e.id;
                       const isBulkSelected = selectedIds.has(e.id);
+                      const isRowExpanded = expandedEntryId === e.id;
                       return (
+                        <Fragment key={e.id}>
                         <motion.tr
-                          key={e.id}
                           initial={{ opacity: 0, y: 6 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -4 }}
                           transition={{ delay: i * 0.02, duration: 0.16 }}
-                          onClick={() => setSelectedEntry(isSelected ? null : e)}
                           style={{
-                            cursor: "pointer",
                             background: isBulkSelected ? "rgba(99,102,241,0.06)" : isSelected ? "var(--surface-2)" : undefined,
                             borderLeft: isSelected ? "3px solid var(--accent)" : isBulkSelected ? "3px solid rgba(99,102,241,0.5)" : "3px solid transparent",
                           }}
                         >
                           {/* Row checkbox — admin only */}
                           {isSalesHead && (
-                            <td style={{ width: 36, padding: "10px 8px" }} onClick={(ev) => ev.stopPropagation()}>
+                            <td style={{ width: 36, padding: "10px 8px" }}>
                               <button
                                 onClick={() => toggleOne(e.id)}
                                 style={{ background: "none", border: "none", cursor: "pointer", color: isBulkSelected ? "var(--accent)" : "var(--text-muted)", display: "flex", padding: 0 }}
@@ -2265,6 +2285,9 @@ export default function Pipeline() {
                               </button>
                             </td>
                           )}
+                          <td style={{ width: 36, padding: "10px 8px" }}>
+                            <ExpandChevron expanded={isRowExpanded} onClick={() => setExpandedEntryId(isRowExpanded ? null : e.id)} />
+                          </td>
                           {visibleCols.includes("id") && (
                           <td style={{ whiteSpace: "nowrap" }}>
                             <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text-2)", fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif", letterSpacing: "0.01em" }}>
@@ -2484,6 +2507,41 @@ export default function Pipeline() {
                             </div>
                           </td>
                         </motion.tr>
+                        {isRowExpanded && (
+                          <ExpandedRow colSpan={99}>
+                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 24 }}>
+                              <div>
+                                <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>Company</div>
+                                <QuickField icon={Building2} label="Industry" value={extra.industry} />
+                                <QuickField icon={MapPin} label="Location" value={[extra.city, extra.state].filter(Boolean).join(", ") || undefined} />
+                                <QuickField icon={Globe} label="Website" value={extra.website} isLink />
+                                <QuickField icon={ExternalLink} label="Company LinkedIn" value={extra.company_linkedin} isLink />
+                              </div>
+                              <div>
+                                <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>Contact Methods</div>
+                                {contacts.length === 0 ? (
+                                  <div style={{ fontSize: 12, color: "var(--text-muted)" }}>No contact methods on file</div>
+                                ) : contacts.map((c, idx) => (
+                                  <QuickField key={idx} icon={c.type === "email" ? Mail : c.type === "phone" || c.type === "whatsapp" ? Phone : ExternalLink} label={c.type} value={c.value} isLink={c.type === "linkedin"} />
+                                ))}
+                              </div>
+                              <div>
+                                <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>Classification &amp; Notes</div>
+                                <QuickField icon={FileText} label="Services" value={(extra.services || []).join(", ") || undefined} />
+                                <QuickField icon={FileText} label="Notes" value={e.remarks || extra.notes} />
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              onClick={() => setSelectedEntry(e)}
+                              style={{ marginTop: 14, height: 32, fontSize: 12.5, display: "flex", alignItems: "center", gap: 6 }}
+                            >
+                              <Eye size={13} /> View Full Details
+                            </button>
+                          </ExpandedRow>
+                        )}
+                        </Fragment>
                       );
                     })}
                   </AnimatePresence>

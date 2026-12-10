@@ -64,14 +64,4 @@ export const platformEnquiriesService = {
   async regenerateCredential(platform) {
     return req(`/integrations/${platform}/regenerate`, { method: "POST" });
   },
-
-  async getIntegrationLogs(platform, { page = 1, limit = 25, status } = {}) {
-    const params = new URLSearchParams({ page, limit });
-    if (status) params.set("status", status);
-    return req(`/integrations/${platform}/logs?${params}`);
-  },
-
-  async testConnection(platform) {
-    return req(`/integrations/${platform}/test`, { method: "POST" });
-  },
 };

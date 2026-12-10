@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, Fragment } from "react";
 import { COUNTRIES, findCountry, countryName, countryFlag, countryFlagUrl } from "../constants/countries";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -17,12 +17,14 @@ import {
   Clock, IndianRupee, AlertTriangle, Building2, Trophy,
   Flame, Thermometer, Snowflake, Lock, LockOpen, Undo2, ArrowRightLeft,
   Filter, ArrowUpDown, ArrowUp, ArrowDown, Globe, ExternalLink, ChevronDown,
+  Mail, Phone, MapPin, FileText, Eye, Users,
 } from "lucide-react";
 import { auth } from "../firebase";
 import SkeletonTable from "../components/SkeletonTable";
 import { ColumnToggle, TemplateMenu } from "../components/TableControls";
 import { useTablePreferences } from "../hooks/useTablePreferences";
 import DealDetailPanel from "../components/DealDetailPanel";
+import { ExpandChevron, ExpandedRow } from "../components/ExpandableRow";
 import { ContactSubStatusModal, ATTEMPTED_CONTACT_REASONS, ENGAGED_REASONS } from "../components/ContactSubStatusModal";
 import { DuplicateCheckModal } from "../components/DuplicateCheckModal";
 import { detectDuplicates, detectExactDuplicates } from "../utils/duplicateCheck";
@@ -223,6 +225,24 @@ function downloadDealTemplate() {
   const blob = new Blob([lines.join("\n")], { type: "text/csv" });
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "deal-import-template.csv" });
   a.click(); URL.revokeObjectURL(a.href);
+}
+
+// ─── Quick-view field (used in the inline expanded-row summary) ──────────────
+function QuickField({ icon: Icon, label, value, isLink }) {
+  if (!value) return null;
+  return (
+    <div style={{ display: "flex", gap: 8, alignItems: "flex-start", padding: "5px 0" }}>
+      <Icon size={12} style={{ color: "var(--text-muted)", marginTop: 2, flexShrink: 0 }} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 10, color: "var(--text-muted)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 1 }}>{label}</div>
+        {isLink ? (
+          <a href={value.startsWith("http") ? value : `https://${value}`} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} style={{ fontSize: 12.5, color: "#3B82F6" }}>{value}</a>
+        ) : (
+          <div style={{ fontSize: 12.5, color: "var(--text)", wordBreak: "break-word" }}>{value}</div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 // ─── Toolbar Pagination (compact, inline in toolbar) ─────────────────────────
@@ -1404,6 +1424,7 @@ export default function Deals() {
   const [lostDeal, setLostDeal]     = useState(null);
   const [wonCustomerDeal, setWonCustomerDeal] = useState(null);
   const [selectedDeal, setSelectedDeal] = useState(null);
+  const [expandedDealId, setExpandedDealId] = useState(null);
   const [revertDeal, setRevertDeal] = useState(null); // { deal, targetModule: "lead"|"pipeline" }
   const [selectedDeals, setSelectedDeals] = useState(new Set());
 
@@ -1991,7 +2012,7 @@ export default function Deals() {
           /* ── TABLE ── */
           <div style={{ padding: "16px 20px", overflowY: "auto", height: "100%" }}>
             {isLoading ? (
-              <SkeletonTable cols={9} rows={8} />
+              <SkeletonTable cols={10} rows={8} />
             ) : (
               <div className="card" style={{ overflow: "hidden" }}>
                 <div style={{ overflowX: "auto" }}>
@@ -2014,6 +2035,7 @@ export default function Deals() {
                             </th>
                           );
                         })()}
+                        <th style={{ width: 36 }} />
                         <th style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }}
                           onClick={() => { if (dealsSortBy === "lead_code") setDealsSortDir(d => d === "asc" ? "desc" : "asc"); else { setDealsSortBy("lead_code"); setDealsSortDir("asc"); } }}>
                           <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
@@ -2072,7 +2094,7 @@ export default function Deals() {
                     </thead>
                     <tbody>
                       {deals.length === 0 ? (
-                        <tr><td colSpan={(isOwner || isSalesHead) ? 12 : 11} style={{ textAlign: "center", padding: 48, color: "var(--text-muted)" }}>
+                        <tr><td colSpan={(isOwner || isSalesHead) ? 13 : 12} style={{ textAlign: "center", padding: 48, color: "var(--text-muted)" }}>
                           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
                             <TrendingUp size={28} style={{ opacity: 0.25 }} />
                             <span style={{ fontWeight: 600, fontSize: 13.5 }}>No deals found</span>
@@ -2089,15 +2111,20 @@ export default function Deals() {
                         const countryLabel  = countryName(d.linked_lead?.country || extra.country) || "—";
                         const createdLabel  = d.created_at ? new Date(d.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "2-digit" }) : "—";
                         const isChecked    = selectedDeals.has(d.id);
+                        const isDealExpanded = expandedDealId === d.id;
                         return (
-                          <tr key={d.id} onClick={() => setSelectedDeal(d)} style={{ cursor: "pointer", background: isChecked ? "rgba(99,102,241,0.04)" : isUnassigned ? "rgba(239,68,68,0.03)" : undefined }}>
+                          <Fragment key={d.id}>
+                          <tr style={{ background: isChecked ? "rgba(99,102,241,0.04)" : isUnassigned ? "rgba(239,68,68,0.03)" : undefined }}>
                             {(isOwner || isSalesHead) && (
-                              <td style={{ width: 36, padding: "8px 6px 8px 16px" }} onClick={(e) => e.stopPropagation()}>
+                              <td style={{ width: 36, padding: "8px 6px 8px 16px" }}>
                                 <input type="checkbox" checked={isChecked} onChange={() => toggleSelectDeal(d.id)}
                                   style={{ accentColor: "var(--accent)", width: 14, height: 14, cursor: "pointer" }}
                                 />
                               </td>
                             )}
+                            <td style={{ width: 36, padding: "8px 6px" }}>
+                              <ExpandChevron expanded={isDealExpanded} onClick={() => setExpandedDealId(isDealExpanded ? null : d.id)} />
+                            </td>
                             <td style={{ whiteSpace: "nowrap" }}>
                               <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text-2)", fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif", letterSpacing: "0.01em" }}>
                                 {dealCode}
@@ -2238,6 +2265,39 @@ export default function Deals() {
                               </div>
                             </td>
                           </tr>
+                          {isDealExpanded && (
+                            <ExpandedRow colSpan={99}>
+                              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 24 }}>
+                                <div>
+                                  <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>Deal Details</div>
+                                  <QuickField icon={Building2} label="Industry" value={industryLabel !== "—" ? industryLabel : undefined} />
+                                  <QuickField icon={MapPin} label="Country" value={countryLabel !== "—" ? countryLabel : undefined} />
+                                  <QuickField icon={Globe} label="Website" value={extra.website} isLink />
+                                  <QuickField icon={ExternalLink} label="Company LinkedIn" value={extra.company_linkedin || extra.linkedin_url} isLink />
+                                </div>
+                                <div>
+                                  <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>Lead Contact</div>
+                                  <QuickField icon={Users} label="Name" value={d.contact_name} />
+                                  <QuickField icon={Mail} label="Email" value={!infoLocked ? extra.email : undefined} />
+                                  <QuickField icon={Phone} label="Phone" value={!infoLocked ? extra.contact : undefined} />
+                                </div>
+                                <div>
+                                  <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>Services &amp; Notes</div>
+                                  <QuickField icon={FileText} label="Services" value={[...(parseJSON(d.notes).services || []), ...(parseJSON(d.notes).custom_service ? [parseJSON(d.notes).custom_service] : [])].join(", ") || undefined} />
+                                  <QuickField icon={FileText} label="Remarks" value={extra.remarks} />
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                onClick={() => setSelectedDeal(d)}
+                                style={{ marginTop: 14, height: 32, fontSize: 12.5, display: "flex", alignItems: "center", gap: 6 }}
+                              >
+                                <Eye size={13} /> View Full Details
+                              </button>
+                            </ExpandedRow>
+                          )}
+                          </Fragment>
                         );
                       })}
                     </tbody>
