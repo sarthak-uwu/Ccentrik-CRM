@@ -354,3 +354,79 @@ ALTER PUBLICATION supabase_realtime ADD TABLE profiles;
 --   ('sales', 'channel', 'Sales team discussions', false),
 --   ('leads', 'channel', 'Lead discussions and updates', false),
 --   ('random', 'channel', 'Random conversations', false);
+
+-- ============================================================
+-- PLATFORM ENQUIRY MODULE
+-- See supabase/migrations/20261210000000_platform_enquiries.sql
+-- for the authoritative, idempotent migration (this block mirrors it).
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS platform_enquiries (
+  id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  platform            TEXT NOT NULL CHECK (platform IN ('global','infotech')),
+  external_enquiry_id TEXT,
+  full_name           TEXT,
+  email               TEXT,
+  phone               TEXT,
+  country             TEXT,
+  first_name          TEXT,
+  last_name           TEXT,
+  company_size        TEXT,
+  company_website     TEXT,
+  inquiry_type        TEXT,
+  subject             TEXT,
+  message             TEXT,
+  source_form         TEXT CHECK (source_form IN ('global_general','global_hiring','infotech_contact')),
+  company             TEXT,
+  hiring_solution     TEXT,
+  industry            TEXT,
+  hiring_requirements TEXT,
+  additional_fields   JSONB NOT NULL DEFAULT '{}'::jsonb,
+  raw_payload         JSONB NOT NULL DEFAULT '{}'::jsonb,
+  status              TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','contacted','in_progress','qualified','converted','closed')),
+  assigned_to         UUID REFERENCES profiles(id) ON DELETE SET NULL,
+  source_ip           TEXT,
+  user_agent          TEXT,
+  created_at          TIMESTAMPTZ DEFAULT NOW(),
+  updated_at          TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (platform, external_enquiry_id)
+);
+
+CREATE TABLE IF NOT EXISTS platform_enquiry_activity (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  enquiry_id    UUID NOT NULL REFERENCES platform_enquiries(id) ON DELETE CASCADE,
+  type          TEXT NOT NULL CHECK (type IN ('status_change','assignment','note','created')),
+  from_value    TEXT,
+  to_value      TEXT,
+  note          TEXT,
+  created_by    UUID REFERENCES profiles(id) ON DELETE SET NULL,
+  created_at    TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS platform_enquiry_integrations (
+  id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  platform            TEXT NOT NULL UNIQUE CHECK (platform IN ('global','infotech')),
+  enabled             BOOLEAN NOT NULL DEFAULT false,
+  api_key_prefix      TEXT NOT NULL DEFAULT 'unset',
+  api_key_hash        TEXT NOT NULL DEFAULT 'unset',
+  last_success_at     TIMESTAMPTZ,
+  last_failure_at     TIMESTAMPTZ,
+  last_failure_reason TEXT,
+  total_received      INTEGER NOT NULL DEFAULT 0,
+  total_rejected      INTEGER NOT NULL DEFAULT 0,
+  created_by          UUID REFERENCES profiles(id) ON DELETE SET NULL,
+  created_at          TIMESTAMPTZ DEFAULT NOW(),
+  updated_at          TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS platform_enquiry_request_logs (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  platform      TEXT NOT NULL CHECK (platform IN ('global','infotech')),
+  status        TEXT NOT NULL CHECK (status IN ('success','rejected','error')),
+  http_status   INTEGER,
+  error_message TEXT,
+  enquiry_id    UUID REFERENCES platform_enquiries(id) ON DELETE SET NULL,
+  source_ip     TEXT,
+  request_body  JSONB,
+  created_at    TIMESTAMPTZ DEFAULT NOW()
+);

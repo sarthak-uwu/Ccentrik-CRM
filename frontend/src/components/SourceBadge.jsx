@@ -147,3 +147,27 @@ export function SourceBadge({ source, plain = false }) {
     </span>
   );
 }
+
+export const PLATFORM_CONFIG = {
+  global:   { label: "Ccentrik Global",   color: "#8B5CF6" },
+  infotech: { label: "Ccentrik Infotech", color: "#3B82F6" },
+  all:      { label: "All Platforms",     color: "#6B7280" },
+};
+
+export function PlatformBadge({ platform, plain = false }) {
+  const cfg = PLATFORM_CONFIG[platform] || PLATFORM_CONFIG.all;
+  if (plain) return (
+    <span style={{ fontSize: 11.5, fontWeight: 600, color: cfg.color, whiteSpace: "nowrap" }}>{cfg.label}</span>
+  );
+  return (
+    <span style={{
+      display: "inline-flex", alignItems: "center",
+      fontSize: 11, fontWeight: 700, padding: "2px 10px",
+      borderRadius: 99, background: `${cfg.color}12`, color: cfg.color,
+      border: `1px solid ${cfg.color}28`, width: "fit-content",
+      whiteSpace: "nowrap",
+    }}>
+      {cfg.label}
+    </span>
+  );
+}

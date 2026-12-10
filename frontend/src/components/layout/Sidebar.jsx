@@ -7,7 +7,7 @@ import {
   ChevronLeft, ChevronRight,
   LayoutDashboard, Workflow, UserSearch, Handshake,
   Target, CalendarDays, Activity, ClipboardList,
-  PieChart, TrendingUp, Users2, ShieldCheck, Brain,
+  PieChart, TrendingUp, Users2, ShieldCheck, Brain, Globe,
 } from "lucide-react";
 import logoWhite from "../../assets/logo-white.png";
 import logoBlue from "../../assets/Logo-blue.png";
@@ -21,6 +21,7 @@ const NAV = [
       { to: "/pipeline",   icon: Workflow,        label: "Pipeline"  },
       { to: "/leads",      icon: UserSearch,      label: "Leads"     },
       { to: "/deals",      icon: Handshake,       label: "Deals"     },
+      { to: "/platform-enquiry", icon: Globe,     label: "Platform Enquiry" },
     ],
   },
   {

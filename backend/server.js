@@ -62,8 +62,17 @@ const authLimiter = rateLimit({
   validate: { xForwardedForHeader: false },
   message: { error: "Too many auth requests, please try again later." },
 });
+const platformEnquiryLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
+  message: { success: false, message: "Too many submissions, please try again later.", errors: [] },
+});
 app.use(globalLimiter);
 app.use("/api/auth", authLimiter);
+app.use("/api/platform-enquiries", platformEnquiryLimiter);
 app.use(express.json({ limit: "2mb" }));
 
 // Firebase Admin
@@ -94,6 +103,7 @@ app.get("/api", (_, res) => res.json({
     "/api/activities",
     "/api/analytics",
     "/api/ai",
+    "/api/platform-enquiries",
   ],
 }));
 
@@ -112,6 +122,8 @@ app.use("/api/targets",    require("./routes/targets"));
 app.use("/api/email",          require("./routes/email"));
 app.use("/api/reports",        require("./routes/reports"));
 app.use("/api/calendar-sync",  require("./routes/calendarSync"));
+app.use("/api/platform-enquiries",      require("./routes/platformEnquiries"));
+app.use("/api/platform-enquiry-admin",  require("./routes/platformEnquiryAdmin"));
 
 // Diagnostic: test SMTP delivery — tries MAIL_USER/MAIL_PASS then GMAIL_USER/GMAIL_PASS
 app.post("/api/test-email", async (req, res) => {

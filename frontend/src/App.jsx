@@ -31,6 +31,7 @@ const Analytics   = lazy(() => import("./pages/Analytics"));
 const Pipeline      = lazy(() => import("./pages/Pipeline"));
 const SecurityLogs  = lazy(() => import("./pages/SecurityLogs"));
 const DSR           = lazy(() => import("./pages/DSR"));
+const PlatformEnquiry = lazy(() => import("./pages/PlatformEnquiry"));
 
 const AuthLoader = () => (
   <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh", background: "var(--bg)" }}>
@@ -105,6 +106,7 @@ export default function App() {
               <Route path="/pipeline"    element={<Pipeline />} />
               <Route path="/leads"       element={<Leads />} />
               <Route path="/deals"       element={<Deals />} />
+              <Route path="/platform-enquiry" element={<PlatformEnquiry />} />
               <Route path="/customers"   element={<Customers />} />
               <Route path="/tasks"       element={<Tasks />} />
               <Route path="/targets"     element={<Targets />} />
