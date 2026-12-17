@@ -432,8 +432,8 @@ export default function Tasks() {
   };
 
   const handleOpenLinked = (task) => {
-    if (task.lead_id) navigate(`/leads?highlight=${task.lead_id}`);
-    else if (task.deal_id) navigate(`/deals?highlight=${task.deal_id}`);
+    if (task.lead_id) navigate(`/leads?selected=${task.lead_id}`);
+    else if (task.deal_id) navigate(`/deals?selected=${task.deal_id}`);
   };
 
   const handleToggle = (task) => {

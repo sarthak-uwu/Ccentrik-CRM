@@ -2272,11 +2272,13 @@ export default function Pipeline() {
                           style={{
                             background: isBulkSelected ? "rgba(99,102,241,0.06)" : isSelected ? "var(--surface-2)" : undefined,
                             borderLeft: isSelected ? "3px solid var(--accent)" : isBulkSelected ? "3px solid rgba(99,102,241,0.5)" : "3px solid transparent",
+                            cursor: "pointer",
                           }}
+                          onClick={() => setSelectedEntry(e)}
                         >
                           {/* Row checkbox — admin only */}
                           {isSalesHead && (
-                            <td style={{ width: 36, padding: "10px 8px" }}>
+                            <td style={{ width: 36, padding: "10px 8px" }} onClick={(ev) => ev.stopPropagation()}>
                               <button
                                 onClick={() => toggleOne(e.id)}
                                 style={{ background: "none", border: "none", cursor: "pointer", color: isBulkSelected ? "var(--accent)" : "var(--text-muted)", display: "flex", padding: 0 }}
@@ -2285,7 +2287,7 @@ export default function Pipeline() {
                               </button>
                             </td>
                           )}
-                          <td style={{ width: 36, padding: "10px 8px" }}>
+                          <td style={{ width: 36, padding: "10px 8px" }} onClick={(ev) => ev.stopPropagation()}>
                             <ExpandChevron expanded={isRowExpanded} onClick={() => setExpandedEntryId(isRowExpanded ? null : e.id)} />
                           </td>
                           {visibleCols.includes("id") && (

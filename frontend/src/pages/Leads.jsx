@@ -2449,11 +2449,12 @@ export default function Leads() {
                     return (
                       <Fragment key={l.id}>
                       <motion.tr
-                        style={{ background: rowBg }}
+                        style={{ background: rowBg, cursor: "pointer" }}
                         whileHover={{ backgroundColor: isSelected ? "rgba(37,99,235,0.09)" : "var(--surface-2)" }}
+                        onClick={() => setSelectedLead(l)}
                       >
                         {canDelete && (
-                          <td style={{ width: 36, padding: "10px 8px" }}>
+                          <td style={{ width: 36, padding: "10px 8px" }} onClick={(e) => e.stopPropagation()}>
                             <button
                               onClick={() => toggleOne(l.id)}
                               style={{ background: "none", border: "none", cursor: "pointer", color: isSelected ? "var(--accent)" : "var(--text-muted)", display: "flex", padding: 0 }}
@@ -2462,7 +2463,7 @@ export default function Leads() {
                             </button>
                           </td>
                         )}
-                        <td style={{ width: 36, padding: "10px 8px" }}>
+                        <td style={{ width: 36, padding: "10px 8px" }} onClick={(e) => e.stopPropagation()}>
                           <ExpandChevron expanded={isRowExpanded} onClick={() => setExpandedLeadId(isRowExpanded ? null : l.id)} />
                         </td>
                         {isVisible("id") && (

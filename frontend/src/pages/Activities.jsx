@@ -477,7 +477,7 @@ function ActivityCard({ activity, onEdit, onDelete, onStatusChange, resolveEntit
         {entity && (
           <button
             title={`Go to ${activity.related_type}`}
-            onClick={(e) => { e.stopPropagation(); if (activity.related_type === "lead") navigate(`/leads`); else if (activity.related_type === "deal") navigate(`/deals`); }}
+            onClick={(e) => { e.stopPropagation(); if (activity.related_type === "lead") navigate(`/leads?selected=${activity.related_id}`); else if (activity.related_type === "deal") navigate(`/deals?selected=${activity.related_id}`); }}
             style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "3px 9px", borderRadius: 99, fontSize: 10.5, fontWeight: 700, background: "#EFF6FF", color: "#2563EB", border: "1px solid #BFDBFE", cursor: "pointer", whiteSpace: "nowrap", transition: "background 0.12s" }}
             onMouseEnter={(e) => { e.currentTarget.style.background = "#DBEAFE"; }}
             onMouseLeave={(e) => { e.currentTarget.style.background = "#EFF6FF"; }}>

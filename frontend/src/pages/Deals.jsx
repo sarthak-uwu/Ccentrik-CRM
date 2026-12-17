@@ -2114,15 +2114,15 @@ export default function Deals() {
                         const isDealExpanded = expandedDealId === d.id;
                         return (
                           <Fragment key={d.id}>
-                          <tr style={{ background: isChecked ? "rgba(99,102,241,0.04)" : isUnassigned ? "rgba(239,68,68,0.03)" : undefined }}>
+                          <tr style={{ background: isChecked ? "rgba(99,102,241,0.04)" : isUnassigned ? "rgba(239,68,68,0.03)" : undefined, cursor: "pointer" }} onClick={() => setSelectedDeal(d)}>
                             {(isOwner || isSalesHead) && (
-                              <td style={{ width: 36, padding: "8px 6px 8px 16px" }}>
+                              <td style={{ width: 36, padding: "8px 6px 8px 16px" }} onClick={(e) => e.stopPropagation()}>
                                 <input type="checkbox" checked={isChecked} onChange={() => toggleSelectDeal(d.id)}
                                   style={{ accentColor: "var(--accent)", width: 14, height: 14, cursor: "pointer" }}
                                 />
                               </td>
                             )}
-                            <td style={{ width: 36, padding: "8px 6px" }}>
+                            <td style={{ width: 36, padding: "8px 6px" }} onClick={(e) => e.stopPropagation()}>
                               <ExpandChevron expanded={isDealExpanded} onClick={() => setExpandedDealId(isDealExpanded ? null : d.id)} />
                             </td>
                             <td style={{ whiteSpace: "nowrap" }}>
