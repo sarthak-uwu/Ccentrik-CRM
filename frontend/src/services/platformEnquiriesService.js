@@ -51,17 +51,4 @@ export const platformEnquiriesService = {
   async addNote(id, note) {
     return req(`/${id}/notes`, { method: "POST", body: JSON.stringify({ note }) });
   },
-
-  async getIntegrations() {
-    const json = await req(`/integrations/list`);
-    return Array.isArray(json) ? json : json.data || [];
-  },
-
-  async toggleIntegration(platform, enabled) {
-    return req(`/integrations/${platform}`, { method: "PATCH", body: JSON.stringify({ enabled }) });
-  },
-
-  async regenerateCredential(platform) {
-    return req(`/integrations/${platform}/regenerate`, { method: "POST" });
-  },
 };

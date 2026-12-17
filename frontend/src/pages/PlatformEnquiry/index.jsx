@@ -1,9 +1,8 @@
 import { useState, useMemo, Fragment } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Search, X, ArrowUpDown, Settings, LayoutList, Globe,
+  Search, X, ArrowUpDown, Globe,
 } from "lucide-react";
-import { useAuth } from "../../context/AuthContext";
 import { platformEnquiriesService } from "../../services/platformEnquiriesService";
 import { PlatformBadge } from "../../components/SourceBadge";
 import { COUNTRIES } from "../../constants/countries";
@@ -11,10 +10,7 @@ import SkeletonTable from "../../components/SkeletonTable";
 import { ColumnToggle } from "../../components/TableControls";
 import { ExpandChevron, ExpandedRow } from "../../components/ExpandableRow";
 import PlatformEnquiryDetailPanel from "./PlatformEnquiryDetailPanel";
-import PlatformEnquiryIntegrations from "./PlatformEnquiryIntegrations";
 import { STATUS_CONFIG, StatusBadge, FORM_TYPE_LABELS } from "./platformEnquiryConstants";
-
-const ADMIN_ROLES = ["owner", "sales_head"];
 
 const FORM_TYPE_FILTERS = [
   { key: "",               label: "All Global Enquiries" },
@@ -85,10 +81,6 @@ function PlatformEnquiryStatsBar({ stats }) {
 }
 
 export default function PlatformEnquiry() {
-  const { profile } = useAuth();
-  const isAdmin = ADMIN_ROLES.includes(profile?.role);
-  const [view, setView] = useState("dashboard"); // "dashboard" | "integrations"
-
   const [platform, setPlatform]   = useState("all");
   const [formType, setFormType]   = useState("");
   const [search, setSearch]       = useState("");
@@ -141,40 +133,10 @@ export default function PlatformEnquiry() {
               {stats?.total ?? 0} total
             </span>
           </div>
-          <div style={{ display: "flex", gap: 8, flexShrink: 0, alignItems: "center" }}>
-            {isAdmin && (
-              <div style={{ display: "flex", background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 8, padding: 2, gap: 1 }}>
-                {[{ v: "dashboard", icon: LayoutList, label: "Dashboard" }, { v: "integrations", icon: Settings, label: "API Integrations" }].map(({ v, icon: Icon, label }) => (
-                  <button
-                    key={v}
-                    onClick={() => setView(v)}
-                    title={label}
-                    style={{
-                      display: "flex", alignItems: "center", gap: 6,
-                      background: view === v ? "var(--surface)" : "transparent",
-                      border: view === v ? "1px solid var(--border)" : "1px solid transparent",
-                      borderRadius: 6, padding: "5px 10px", cursor: "pointer",
-                      color: view === v ? "var(--text)" : "var(--text-muted)",
-                      boxShadow: view === v ? "var(--shadow-xs)" : "none",
-                      fontSize: 12, fontWeight: 600, fontFamily: "inherit",
-                      transition: "all 0.14s",
-                    }}
-                  >
-                    <Icon size={13} /> {label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
       </div>
 
-      {view === "integrations" ? (
-        <div style={{ flex: 1, overflowY: "auto", padding: "20px 24px" }}>
-          <PlatformEnquiryIntegrations />
-        </div>
-      ) : (
-        <>
+      <>
           {/* ── Stats Bar ── */}
           <PlatformEnquiryStatsBar stats={stats} />
 
@@ -318,8 +280,7 @@ export default function PlatformEnquiry() {
               </div>
             )}
           </div>
-        </>
-      )}
+      </>
     </div>
   );
 }
